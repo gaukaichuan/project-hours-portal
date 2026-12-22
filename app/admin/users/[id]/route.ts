@@ -7,7 +7,6 @@ const prisma = new PrismaClient();
 export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getAuthSession();
   
-  // ✅ FIX: Check session AND session.user
   if (!session || !session.user || (session.user as any).role !== 'ADMIN') {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
@@ -18,10 +17,10 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   
   const u = await prisma.user.update({ where: { id: params.id }, data, include: { employee: true } });
   
-  // ✅ Now TypeScript knows session.user exists
+  // ✅ FIX: Cast session.user as any to access id
   await prisma.auditLog.create({ 
     data: { 
-      userId: session.user.id, 
+      userId: (session.user as any).id, 
       action: 'ADMIN_ACTION', 
       details: `Updated user ${u.email}` 
     } 
@@ -33,7 +32,6 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getAuthSession();
   
-  // ✅ FIX: Check session AND session.user
   if (!session || !session.user || (session.user as any).role !== 'ADMIN') {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
@@ -42,7 +40,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
   
   await prisma.auditLog.create({ 
     data: { 
-      userId: session.user.id, 
+      userId: (session.user as any).id, 
       action: 'ADMIN_ACTION', 
       details: `Deleted user ${params.id}` 
     } 
