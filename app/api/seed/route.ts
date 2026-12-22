@@ -1,44 +1,27 @@
 import { NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
+import bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 
 export async function POST() {
   try {
-    // 1. Create Disciplines (Safe to run multiple times)
+    // Create default admin
+    const existingAdmin = await prisma.user.findUnique({ where: { email: 'admin@company.com' } });
+    if (!existingAdmin) {
+      const hashed = await bcrypt.hash('admin123', 10);
+      await prisma.user.create({ data: { name: 'Admin', email: 'admin@company.com', password: hashed, role: 'ADMIN' } });
+    }
+
+    // Create disciplines
     const disciplines = [
-      { title: 'Engineering', code: 'ENG', leaderName: 'Ali Baba' },
-      { title: 'Design', code: 'DES', leaderName: 'Jane Smith' },
-      { title: 'Project Management', code: 'PMO', leaderName: 'Sarah Lee' },
-      { title: 'Quality Assurance', code: 'QA', leaderName: 'Mike Tan' },
+      { title: 'Engineering', code: 'ENG', leaderName: 'System' },
+      { title: 'Design', code: 'DES', leaderName: 'System' },
     ];
-
     for (const d of disciplines) {
-      await prisma.discipline.upsert({
-        where: { code: d.code }, // Check if this code exists
-        update: {},              // If exists, do nothing
-        create: d,               // If not exists, create it
-      });
+      await prisma.discipline.upsert({ where: { code: d.code }, update: {}, create: d });
     }
 
-    // 2. Create Employees (Safe to run multiple times)
-    const engDisc = await prisma.discipline.findUnique({ where: { code: 'ENG' } });
-    const desDisc = await prisma.discipline.findUnique({ where: { code: 'DES' } });
-
-    const employees = [
-      { name: 'John Doe', email: 'john@company.com', department: 'Engineering', disciplineId: engDisc?.id || null },
-      { name: 'Jane Smith', email: 'jane@company.com', department: 'Design', disciplineId: desDisc?.id || null },
-      { name: 'Ali Baba', email: 'ali@company.com', department: 'Engineering', disciplineId: engDisc?.id || null },
-    ];
-
-    for (const e of employees) {
-      await prisma.employee.upsert({
-        where: { email: e.email }, // Check if this email exists
-        update: {},                // If exists, do nothing
-        create: e,                 // If not exists, create it
-      });
-    }
-
-    return NextResponse.json({ success: true, message: 'Data synced safely!' });
+    return NextResponse.json({ success: true, message: 'Admin + disciplines seeded!' });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
