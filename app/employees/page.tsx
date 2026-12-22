@@ -8,27 +8,23 @@ export default function EmployeesPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [f, setF] = useState({ name: '', email: '', department: '', disciplineId: '' });
 
-  // Fetch Employees AND Disciplines from the shared database
   useEffect(() => {
     Promise.all([
       fetch('/api/employees').then(r => r.json()),
-      fetch('/api/disciplines').then(r => r.json()), // Fetches from shared DB just like Orders
+      fetch('/api/disciplines').then(r => r.json()),
     ]).then(([emp, disc]) => {
-      setRows(emp);
+      console.log('Employees:', emp);
+      console.log('Disciplines:', disc);
+      setRows(Array.isArray(emp) ? emp : []);
       setDisciplines(Array.isArray(disc) ? disc : []);
-    });
+    }).catch(err => console.error('Fetch error:', err));
   }, []);
 
   const openNew = () => { setEditingId(null); setF({ name: '', email: '', department: '', disciplineId: '' }); setShowForm(true); };
   
   const openEdit = (r: any) => { 
     setEditingId(r.id); 
-    setF({ 
-      name: r.name, 
-      email: r.email, 
-      department: r.department, 
-      disciplineId: r.disciplineId || '' 
-    }); 
+    setF({ name: r.name, email: r.email, department: r.department, disciplineId: r.disciplineId || '' }); 
     setShowForm(true); 
   };
 
@@ -80,6 +76,7 @@ export default function EmployeesPage() {
                   <option key={d.id} value={d.id}>{d.title} ({d.code})</option>
                 ))}
               </select>
+              {disciplines.length === 0 && <p className="text-xs text-rose-600 mt-1">⚠️ No disciplines found. Add them in Deals Tracker first.</p>}
             </div>
             <div className="md:col-span-2 flex justify-end gap-3 pt-4 border-t border-slate-100">
               <button type="button" onClick={() => setShowForm(false)} className="px-5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm">Cancel</button>
