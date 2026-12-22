@@ -12,15 +12,21 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   }
   
   const b = await req.json();
-  const data: any = { name: b.name, email: b.email, role: b.role, employeeId: b.employeeId || null };
+  const data: any = { name: b.name, email: b.email, role: b.role };
   if (b.password) data.password = await bcrypt.hash(b.password, 10);
+  
+  // ✅ FIX: Use 'employee: { connect/disconnect }' instead of 'employeeId'
+  if (b.employeeId) {
+    data.employee = { connect: { id: b.employeeId } };
+  } else {
+    data.employee = { disconnect: true };
+  }
   
   const u = await prisma.user.update({ where: { id: params.id }, data, include: { employee: true } });
   
-  // ✅ FIX: Use userId instead of id, and cast as any
   await prisma.auditLog.create({ 
     data: { 
-      userId: (session.user as any).userId, 
+      userId: (session.user as any).userId || (session.user as any).id, 
       action: 'ADMIN_ACTION', 
       details: `Updated user ${u.email}` 
     } 
@@ -38,10 +44,9 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
   
   await prisma.user.delete({ where: { id: params.id } });
   
-  // ✅ FIX: Use userId instead of id, and cast as any
   await prisma.auditLog.create({ 
     data: { 
-      userId: (session.user as any).userId, 
+      userId: (session.user as any).userId || (session.user as any).id, 
       action: 'ADMIN_ACTION', 
       details: `Deleted user ${params.id}` 
     } 
