@@ -7,25 +7,24 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// 1. SHARED TABLE: This will be created in your Deals Tracker database
 model Project {
-  id        String   @id @default(cuid())
-  code      String   @unique // This is the code you will select in the portal
+  id        String      @id @default(cuid())
+  code      String      @unique
   name      String
-  customer  String   // You can link this to your Deals Tracker customers later
+  customer  String
   tasks     Task[]
   entries   TimeEntry[]
-  createdAt DateTime @default(now())
+  createdAt DateTime    @default(now())
 }
 
 model Task {
-  id        String  @id @default(cuid())
+  id        String      @id @default(cuid())
   projectId String
-  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project   Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
   name      String
+  entries   TimeEntry[] // ✅ Added this line to fix the error
 }
 
-// 2. NEW TABLES: Specific to the Timesheet Portal
 model Employee {
   id         String      @id @default(cuid())
   name       String
@@ -41,7 +40,7 @@ model Timesheet {
   employeeId  String
   employee    Employee    @relation(fields: [employeeId], references: [id])
   weekStart   DateTime    
-  status      String      @default("DRAFT") // DRAFT, SUBMITTED, APPROVED
+  status      String      @default("DRAFT")
   entries     TimeEntry[]
   createdAt   DateTime    @default(now())
 }
