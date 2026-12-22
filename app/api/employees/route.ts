@@ -1,24 +1,39 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
+export const dynamic = 'force-dynamic';
 
-export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
-  const b = await req.json();
-  return NextResponse.json(
-    await prisma.employee.update({
-      where: { id: params.id },
+// ✅ GET: Fetch all employees with their discipline
+export async function GET() {
+  try {
+    const employees = await prisma.employee.findMany({
+      include: { discipline: true },
+      orderBy: { name: 'asc' },
+    });
+    console.log('Employees fetched:', employees.length);
+    return NextResponse.json(employees);
+  } catch (error) {
+    console.error('Error fetching employees:', error);
+    return NextResponse.json({ error: 'Failed to fetch employees' }, { status: 500 });
+  }
+}
+
+// ✅ POST: Create a new employee
+export async function POST(req: NextRequest) {
+  try {
+    const b = await req.json();
+    const e = await prisma.employee.create({
       data: {
         name: b.name,
         email: b.email,
         department: b.department,
-        disciplineId: b.disciplineId || null,  // ✅
+        disciplineId: b.disciplineId || null,
       },
       include: { discipline: true },
-    })
-  );
-}
-
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
-  await prisma.employee.delete({ where: { id: params.id } });
-  return NextResponse.json({ success: true });
+    });
+    return NextResponse.json(e, { status: 201 });
+  } catch (error) {
+    console.error('Error creating employee:', error);
+    return NextResponse.json({ error: 'Failed to create employee' }, { status: 500 });
+  }
 }
