@@ -1,28 +1,33 @@
 import { NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
-
 const prisma = new PrismaClient();
 
 export async function POST() {
   try {
-    // 1. Create Employees (No 'role' field in this schema)
-    await prisma.employee.create({ data: { name: 'John Doe', email: 'john@company.com', department: 'Engineering', hourlyRate: 50 } });
-    await prisma.employee.create({ data: { name: 'Jane Smith', email: 'jane@company.com', department: 'Design', hourlyRate: 45 } });
-    await prisma.employee.create({ data: { name: 'Ali Baba', email: 'ali@company.com', department: 'Engineering', hourlyRate: 60 } });
+    // 1. Create Disciplines (was missing before — this is why the dropdown was empty!)
+    const disciplines = [
+      { title: 'Engineering', code: 'ENG', leaderName: 'Ali Baba' },
+      { title: 'Design', code: 'DES', leaderName: 'Jane Smith' },
+      { title: 'Project Management', code: 'PMO', leaderName: 'Sarah Lee' },
+      { title: 'Quality Assurance', code: 'QA', leaderName: 'Mike Tan' },
+    ];
+    for (const d of disciplines) {
+      await prisma.discipline.upsert({ where: { code: d.code }, update: {}, create: d });
+    }
 
-    // 2. Create Projects
-    const proj1 = await prisma.project.create({ data: { name: 'Website Redesign', code: 'WEB-001', customer: 'Acme Corp' } });
-    const proj2 = await prisma.project.create({ data: { name: 'Mobile App API', code: 'API-002', customer: 'TechStart' } });
-    const proj3 = await prisma.project.create({ data: { name: 'Internal CRM', code: 'CRM-003', customer: 'Global Solutions' } });
+    // 2. Create Employees (linked to disciplines)
+    await prisma.employee.upsert({
+      where: { email: 'john@company.com' },
+      update: {},
+      create: { name: 'John Doe', email: 'john@company.com', department: 'Engineering', disciplineId: (await prisma.discipline.findUnique({ where: { code: 'ENG' } }))!.id },
+    });
+    await prisma.employee.upsert({
+      where: { email: 'jane@company.com' },
+      update: {},
+      create: { name: 'Jane Smith', email: 'jane@company.com', department: 'Design', disciplineId: (await prisma.discipline.findUnique({ where: { code: 'DES' } }))!.id },
+    });
 
-    // 3. Create Tasks
-    await prisma.task.create({ data: { projectId: proj1.id, name: 'Wireframing' } });
-    await prisma.task.create({ data: { projectId: proj1.id, name: 'UI Design' } });
-    await prisma.task.create({ data: { projectId: proj2.id, name: 'Database Setup' } });
-    await prisma.task.create({ data: { projectId: proj2.id, name: 'API Endpoints' } });
-    await prisma.task.create({ data: { projectId: proj3.id, name: 'Requirements Gathering' } });
-
-    return NextResponse.json({ success: true, message: 'Sample data loaded!' });
+    return NextResponse.json({ success: true, message: 'Disciplines + Employees seeded!' });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
