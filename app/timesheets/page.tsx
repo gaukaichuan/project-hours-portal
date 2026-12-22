@@ -15,7 +15,7 @@ export default function TimesheetsPage() {
   const [status, setStatus] = useState('DRAFT');
   const [newRow, setNewRow] = useState({ projectId: '', taskId: '' });
 
-    useEffect(() => {
+      useEffect(() => {
     Promise.all([fetch('/api/employees').then(r => r.json()), fetch('/api/projects').then(r => r.json())]).then(([emp, proj]) => {
       setEmployees(emp); setProjects(proj); if (emp.length) setEmployeeId(emp[0].id);
     });
