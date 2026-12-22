@@ -7,23 +7,15 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Employee {
-  id         String      @id @default(cuid())
-  name       String
-  email      String      @unique
-  department String
-  role       String
-  hourlyRate Float       @default(0)
-  createdAt  DateTime    @default(now())
-}
-
+// 1. SHARED TABLE: This will be created in your Deals Tracker database
 model Project {
-  id         String      @id @default(cuid())
-  name       String
-  code       String      @unique
-  department String
-  tasks      Task[]
-  createdAt  DateTime    @default(now())
+  id        String   @id @default(cuid())
+  code      String   @unique // This is the code you will select in the portal
+  name      String
+  customer  String   // You can link this to your Deals Tracker customers later
+  tasks     Task[]
+  entries   TimeEntry[]
+  createdAt DateTime @default(now())
 }
 
 model Task {
@@ -31,4 +23,38 @@ model Task {
   projectId String
   project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   name      String
+}
+
+// 2. NEW TABLES: Specific to the Timesheet Portal
+model Employee {
+  id         String      @id @default(cuid())
+  name       String
+  email      String      @unique
+  department String
+  hourlyRate Float       @default(0)
+  timesheets Timesheet[]
+  createdAt  DateTime    @default(now())
+}
+
+model Timesheet {
+  id          String      @id @default(cuid())
+  employeeId  String
+  employee    Employee    @relation(fields: [employeeId], references: [id])
+  weekStart   DateTime    
+  status      String      @default("DRAFT") // DRAFT, SUBMITTED, APPROVED
+  entries     TimeEntry[]
+  createdAt   DateTime    @default(now())
+}
+
+model TimeEntry {
+  id          String      @id @default(cuid())
+  timesheetId String
+  timesheet   Timesheet   @relation(fields: [timesheetId], references: [id], onDelete: Cascade)
+  projectId   String
+  project     Project     @relation(fields: [projectId], references: [id])
+  taskId      String?
+  task        Task?       @relation(fields: [taskId], references: [id])
+  date        DateTime    
+  hours       Float
+  description String?
 }
