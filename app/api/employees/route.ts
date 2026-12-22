@@ -1,27 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
-export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
+  const b = await req.json();
   return NextResponse.json(
-    await prisma.employee.findMany({
-      include: { discipline: true },   // ✅ read discipline from shared table
-      orderBy: { name: 'asc' },
+    await prisma.employee.update({
+      where: { id: params.id },
+      data: {
+        name: b.name,
+        email: b.email,
+        department: b.department,
+        disciplineId: b.disciplineId || null,  // ✅
+      },
+      include: { discipline: true },
     })
   );
 }
 
-export async function POST(req: NextRequest) {
-  const b = await req.json();
-  const e = await prisma.employee.create({
-    data: {
-      name: b.name,
-      email: b.email,
-      department: b.department,
-      disciplineId: b.disciplineId || null,  // ✅ store the link
-    },
-    include: { discipline: true },
-  });
-  return NextResponse.json(e, { status: 201 });
+export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+  await prisma.employee.delete({ where: { id: params.id } });
+  return NextResponse.json({ success: true });
 }
