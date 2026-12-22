@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "npx prisma generate && next build",
-    "start": "next start"
+    "start": "next start",
+    "db:seed": "node -e \"setTimeout(() => fetch(process.env.NEXT_PUBLIC_APP_URL + '/api/seed', {method:'POST'}).then(r => r.json()).then(console.log).catch(console.error), 5000)\""
   },
   "dependencies": {
     "next": "14.2.35",
